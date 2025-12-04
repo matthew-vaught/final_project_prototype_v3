@@ -393,3 +393,115 @@ input[type="checkbox"] {
     opacity: 0.9;
 }
 
+/* ============= Decision Time Comparison Section ============= */
+#decision-time-comparison {
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    color: white;
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+#decision-time-comparison .section-content {
+    max-width: 900px;
+    padding: 40px 20px;
+}
+
+#decision-time-comparison .section-title {
+    color: white;
+    font-size: 3em;
+    margin-bottom: 20px;
+    text-align: center;
+}
+
+#decision-time-comparison .tutorial-intro {
+    color: rgba(255, 255, 255, 0.9);
+    font-size: 1.3em;
+    text-align: center;
+    margin-bottom: 40px;
+}
+
+.comparison-container {
+    display: flex;
+    flex-direction: column;
+    gap: 30px;
+    align-items: center;
+}
+
+.comparison-chart-wrapper {
+    background: white;
+    border-radius: 12px;
+    padding: 20px;
+    box-shadow: 0 10px 40px rgba(0, 0, 0, 0.3);
+}
+
+#decision-time-chart {
+    display: block;
+}
+
+.comparison-explanation {
+    background: rgba(255, 255, 255, 0.1);
+    border-radius: 12px;
+    padding: 30px;
+    backdrop-filter: blur(10px);
+    border: 1px solid rgba(255, 255, 255, 0.2);
+    max-width: 600px;
+}
+
+.comparison-explanation p {
+    margin: 0;
+    font-size: 1.1em;
+    line-height: 1.6;
+    color: rgba(255, 255, 255, 0.95);
+}
+
+/* Message boxes for comparison results */
+.message-success {
+    background: linear-gradient(135deg, #11998e 0%, #38ef7d 100%);
+    padding: 25px;
+    border-radius: 12px;
+    color: white;
+    box-shadow: 0 4px 15px rgba(17, 153, 142, 0.4);
+}
+
+.message-warning {
+    background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+    padding: 25px;
+    border-radius: 12px;
+    color: white;
+    box-shadow: 0 4px 15px rgba(245, 87, 108, 0.4);
+}
+
+.message-perspective {
+    background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);
+    padding: 25px;
+    border-radius: 12px;
+    color: white;
+    box-shadow: 0 4px 15px rgba(79, 172, 254, 0.4);
+}
+
+.message-success h3,
+.message-warning h3,
+.message-perspective h3 {
+    margin-top: 0;
+    margin-bottom: 15px;
+    font-size: 1.8em;
+}
+
+.message-success p,
+.message-warning p,
+.message-perspective p {
+    margin: 10px 0;
+    font-size: 1.1em;
+    line-height: 1.7;
+}
+
+.message-success strong,
+.message-warning strong,
+.message-perspective strong {
+    font-weight: 700;
+    text-decoration: underline;
+    text-decoration-thickness: 2px;
+}
+

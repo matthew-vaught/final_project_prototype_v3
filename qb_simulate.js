@@ -17,6 +17,11 @@ let isPausedForSelection = false;
 let correctCount = 0;
 let totalCount = 0;
 
+// Timing variables
+let decisionStartTime = null;
+let decisionTimes = [];
+let nflQBAvgTime = null; // Will be calculated on page load
+
 // NFL Team Colors
 const teamColors = {
     'ARI': '#97233F', 'ATL': '#A71930', 'BAL': '#241773', 'BUF': '#00338D',
@@ -748,21 +753,36 @@ function highlightSelectedReceiver(nflId) {
 // Confirm throw and show result
 function confirmThrow() {
     if (!selectedReceiver || hasSubmittedAnswer) return;
-    
+
     hasSubmittedAnswer = true;
     isPausedForSelection = false;
     totalCount++;
-    
+
+    // Record decision time
+    if (decisionStartTime !== null) {
+        const decisionEndTime = performance.now();
+        const decisionTime = (decisionEndTime - decisionStartTime) / 1000; // Convert to seconds
+        decisionTimes.push(decisionTime);
+        decisionStartTime = null; // Reset for next play
+    }
+
     const isCorrect = selectedReceiver === correctReceiver?.nflId;
     if (isCorrect) {
         correctCount++;
     }
-    
+
     // Update stats
     document.getElementById('qb-correct-count').textContent = correctCount;
     document.getElementById('qb-total-count').textContent = totalCount;
-    document.getElementById('qb-accuracy-pct').textContent = 
+    document.getElementById('qb-accuracy-pct').textContent =
         `${Math.round((correctCount / totalCount) * 100)}%`;
+
+    // Update average time
+    const avgTime = decisionTimes.reduce((a, b) => a + b, 0) / decisionTimes.length;
+    document.getElementById('qb-avg-time').textContent = `${avgTime.toFixed(1)}s`;
+
+    // Update comparison chart
+    updateComparisonChart();
     
     // Show result panel
     const resultPanel = document.getElementById('qb-result-panel');
@@ -1085,6 +1105,11 @@ function playAnimation() {
     } else {
         isPlaying = true;
         document.getElementById('qb-play-pause-btn').textContent = 'Pause';
+
+        // Start timing if this is the first play (before answer submitted)
+        if (!hasSubmittedAnswer && decisionStartTime === null) {
+            decisionStartTime = performance.now();
+        }
         
         animationInterval = setInterval(() => {
             const maxFrame = playData.total_frames || playData.max_frame;
@@ -1117,6 +1142,11 @@ function resetAnimation() {
     isPlaying = false;
     isPausedForSelection = false;
     clearInterval(animationInterval);
+
+    // Cancel current timing (don't record if reset mid-decision)
+    if (!hasSubmittedAnswer) {
+        decisionStartTime = null;
+    }
     document.getElementById('play-pause-btn').textContent = 'Play';
     
     // Don't reset answer state - keep it if already submitted
@@ -1186,4 +1216,195 @@ document.getElementById('qb-show-names').addEventListener('change', (e) => {
     showNames = e.target.checked;
     updateVisualization();
 });
+
+// ============= Decision Time Comparison Functions =============
+
+// Calculate NFL QB average time to throw from all QB mode plays
+async function calculateNFLQBAvgTime() {
+    try {
+        const manifestResponse = await fetch('qb_mode_plays_manifest.json');
+        const manifest = await manifestResponse.json();
+
+        const times = [];
+        for (const playInfo of manifest) {
+            try {
+                const playResponse = await fetch(playInfo.filename);
+                const playData = await playResponse.json();
+
+                if (playData.throw_frame) {
+                    // Calculate time using same formula as visualization: (frame - 1) * 0.1
+                    const timeToThrow = (playData.throw_frame - 1) * 0.1;
+                    times.push(timeToThrow);
+                }
+            } catch (err) {
+                console.warn(`Could not load play ${playInfo.filename}:`, err);
+            }
+        }
+
+        if (times.length > 0) {
+            nflQBAvgTime = times.reduce((a, b) => a + b, 0) / times.length;
+            console.log(`NFL QB Average Time: ${nflQBAvgTime.toFixed(1)}s (from ${times.length} plays)`);
+            // Update chart if user has already made decisions
+            if (decisionTimes.length > 0) {
+                updateComparisonChart();
+            }
+        }
+    } catch (err) {
+        console.error('Error calculating NFL QB average time:', err);
+    }
+}
+
+// Update the comparison bar chart
+function updateComparisonChart() {
+    if (decisionTimes.length === 0 || nflQBAvgTime === null) {
+        return; // Not enough data yet
+    }
+
+    const userAvgTime = decisionTimes.reduce((a, b) => a + b, 0) / decisionTimes.length;
+    const accuracy = correctCount / totalCount;
+
+    // Chart dimensions
+    const margin = { top: 40, right: 30, bottom: 60, left: 80 };
+    const width = 600 - margin.left - margin.right;
+    const height = 400 - margin.top - margin.bottom;
+
+    // Clear existing chart
+    const svg = d3.select('#decision-time-chart');
+    svg.selectAll('*').remove();
+
+    // Create chart group
+    const g = svg.append('g')
+        .attr('transform', `translate(${margin.left},${margin.top})`);
+
+    // Data for the bars
+    const data = [
+        { label: 'NFL QB Average', value: nflQBAvgTime, color: '#E31837' },
+        { label: 'Your Average', value: userAvgTime, color: '#0076B6' }
+    ];
+
+    // Scales
+    const x = d3.scaleBand()
+        .domain(data.map(d => d.label))
+        .range([0, width])
+        .padding(0.3);
+
+    const y = d3.scaleLinear()
+        .domain([0, Math.max(nflQBAvgTime, userAvgTime) * 1.2])
+        .range([height, 0]);
+
+    // Add axes
+    g.append('g')
+        .attr('transform', `translate(0,${height})`)
+        .call(d3.axisBottom(x))
+        .selectAll('text')
+        .style('font-size', '14px')
+        .style('font-weight', 'bold');
+
+    g.append('g')
+        .call(d3.axisLeft(y).ticks(5).tickFormat(d => `${d.toFixed(1)}s`))
+        .selectAll('text')
+        .style('font-size', '12px');
+
+    // Add Y axis label
+    g.append('text')
+        .attr('transform', 'rotate(-90)')
+        .attr('y', -60)
+        .attr('x', -height / 2)
+        .attr('text-anchor', 'middle')
+        .style('font-size', '14px')
+        .style('font-weight', 'bold')
+        .text('Decision Time (seconds)');
+
+    // Add bars
+    g.selectAll('.bar')
+        .data(data)
+        .enter()
+        .append('rect')
+        .attr('class', 'bar')
+        .attr('x', d => x(d.label))
+        .attr('y', height)
+        .attr('width', x.bandwidth())
+        .attr('height', 0)
+        .attr('fill', d => d.color)
+        .attr('rx', 4)
+        .transition()
+        .duration(1000)
+        .attr('y', d => y(d.value))
+        .attr('height', d => height - y(d.value));
+
+    // Add value labels on bars
+    g.selectAll('.value-label')
+        .data(data)
+        .enter()
+        .append('text')
+        .attr('class', 'value-label')
+        .attr('x', d => x(d.label) + x.bandwidth() / 2)
+        .attr('y', d => y(d.value) - 10)
+        .attr('text-anchor', 'middle')
+        .style('font-size', '16px')
+        .style('font-weight', 'bold')
+        .style('fill', '#333')
+        .text(d => `${d.value.toFixed(1)}s`)
+        .style('opacity', 0)
+        .transition()
+        .duration(1000)
+        .delay(500)
+        .style('opacity', 1);
+
+    // Update message
+    updateComparisonMessage(userAvgTime, accuracy);
+}
+
+// Update the comparison message based on user performance
+function updateComparisonMessage(userAvgTime, accuracy) {
+    const messageDiv = d3.select('#comparison-message');
+    const timeDiff = Math.abs(userAvgTime - nflQBAvgTime);
+    const accuracyPct = Math.round(accuracy * 100);
+
+    let message = '';
+
+    if (userAvgTime < nflQBAvgTime) {
+        // User is faster
+        if (accuracy >= 0.7) {
+            message = `
+                <div class="message-success">
+                    <h3>🎯 Impressive!</h3>
+                    <p>You're making decisions <strong>${timeDiff.toFixed(1)}s faster</strong> than the average NFL quarterback,
+                    and you're getting it right <strong>${accuracyPct}%</strong> of the time!</p>
+                    <p>You have the quick decision-making of an elite quarterback. In the real game, this speed combined
+                    with accuracy can be the difference between a completion and a sack.</p>
+                </div>
+            `;
+        } else {
+            message = `
+                <div class="message-warning">
+                    <h3>⚡ Quick, But...</h3>
+                    <p>You're deciding <strong>${timeDiff.toFixed(1)}s faster</strong> than NFL quarterbacks,
+                    but your accuracy is only <strong>${accuracyPct}%</strong>.</p>
+                    <p>Speed is important, but NFL quarterbacks are trained to balance quick decisions with accuracy.
+                    A fast decision to the wrong receiver can be worse than taking more time to find the right one.</p>
+                </div>
+            `;
+        }
+    } else {
+        // User is slower
+        message = `
+            <div class="message-perspective">
+                <h3>⏱️ The Quarterback's Dilemma</h3>
+                <p>You're taking <strong>${timeDiff.toFixed(1)}s longer</strong> than NFL quarterbacks to make your decision,
+                and even with that extra time, your accuracy is <strong>${accuracyPct}%</strong>.</p>
+                <p>NFL quarterbacks process all of this information—reading coverages, tracking receivers,
+                sensing pressure—in an average of <strong>${nflQBAvgTime.toFixed(1)} seconds</strong>.
+                And they're doing it while 300-pound defensive linemen are trying to tackle them.</p>
+                <p>This is why quarterbacking is considered one of the most difficult jobs in all of sports.
+                The combination of speed, accuracy, and decision-making under pressure is extraordinary.</p>
+            </div>
+        `;
+    }
+
+    messageDiv.html(message);
+}
+
+// Calculate NFL QB average on page load
+calculateNFLQBAvgTime();
 

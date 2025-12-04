@@ -192,6 +192,10 @@
                             <div class="stat-label">Accuracy</div>
                             <div class="stat-value" id="qb-accuracy-pct">--%</div>
                         </div>
+                        <div class="stat-item">
+                            <div class="stat-label">Avg Time</div>
+                            <div class="stat-value" id="qb-avg-time">--</div>
+                        </div>
                     </div>
                     
                     <div class="qb-scoreboard" id="qb-scoreboard">
@@ -319,8 +323,25 @@
             <div id="qb-time-to-throw" style="display:none;"></div>
         </div>
     </section>
-    
-    
+
+    <!-- Section 7: Decision Time Comparison -->
+    <section class="story-section tutorial-section" id="decision-time-comparison">
+        <div class="section-content">
+            <h1 class="section-title">How Fast Can You Decide?</h1>
+            <p class="tutorial-intro">NFL quarterbacks have to process everything and make a decision in a fraction of a second. How do you compare?</p>
+
+            <div class="comparison-container">
+                <div class="comparison-chart-wrapper">
+                    <svg id="decision-time-chart" width="600" height="400"></svg>
+                </div>
+
+                <div class="comparison-explanation" id="comparison-message">
+                    <p>Make at least one decision in Quarterback Mode above to see how your decision time compares to NFL quarterbacks.</p>
+                </div>
+            </div>
+        </div>
+    </section>
+
     <!-- Section 8: Tutorial - Coverage -->
     <section class="story-section tutorial-section" id="tutorial-coverage">
         <div class="section-content">
